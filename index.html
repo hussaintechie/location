@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Get exact address demo</title></head>
+<body>
+  <h3>Get my address (demo)</h3>
+  <button id="btn">Get my address</button>
+  <pre id="out"></pre>
+
+<script>
+const out = document.getElementById('out');
+document.getElementById('btn').addEventListener('click', async () => {
+  out.textContent = 'Requesting permission...';
+
+  if (!('geolocation' in navigator)) {
+    out.textContent = 'Geolocation not supported by this browser.';
+    return;
+  }
+
+  const opts = { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 };
+
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    const lat = pos.coords.latitude;
+    const lon = pos.coords.longitude;
+    out.textContent = `Got coords: ${lat}, ${lon}\nAccuracy: ${pos.coords.accuracy} m\nReverse-geocoding...`;
+
+    try {
+      // Nominatim reverse geocode (demo). For production use a proper API & API key.
+      const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&addressdetails=1`;
+      const resp = await fetch(url, {
+        headers: { 'Accept': 'application/json', 'User-Agent': 'YourAppName/1.0 (your@email.example)' }
+      });
+      if (!resp.ok) throw new Error('Reverse geocode failed: ' + resp.status);
+      const data = await resp.json();
+      out.textContent = `Address:\n${data.display_name}\n\nFull response:\n` + JSON.stringify(data, null, 2);
+    } catch (err) {
+      out.textContent = 'Reverse geocode error: ' + err.message;
+    }
+
+  }, (err) => {
+    out.textContent = `Geolocation error (${err.code}): ${err.message}`;
+  }, opts);
+});
+</script>
+</body>
+</html>
